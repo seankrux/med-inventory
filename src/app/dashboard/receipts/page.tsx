@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { PackageOpen, PackagePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -65,16 +65,23 @@ export default function HistoryPage() {
   const [tab, setTab] = useState<Tab>('dispense')
   const [dispenses, setDispenses] = useState<DispenseRow[]>([])
   const [receipts, setReceipts] = useState<ReceiptRow[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState({ dispense: true, receipt: true })
+  const requestIds = useRef({ dispense: 0, receipt: 0 })
   const [hasMore, setHasMore] = useState({ dispense: true, receipt: true })
   const [loadingMore, setLoadingMore] = useState({ dispense: false, receipt: false })
 
   const load = useCallback(
     async (which: Tab, fromHead: boolean) => {
+      if (!fromHead && (!hasMore[which] || loadingMore[which])) return
+      const requestId = ++requestIds.current[which]
+      if (fromHead) {
+        setLoading(s => ({ ...s, [which]: true }))
+        setLoadingMore(s => ({ ...s, [which]: false }))
+      } else {
+        setLoadingMore(s => ({ ...s, [which]: true }))
+      }
+
       if (which === 'dispense') {
-        if (!fromHead && (!hasMore.dispense || loadingMore.dispense)) return
-        if (fromHead) setLoading(true)
-        else setLoadingMore(s => ({ ...s, dispense: true }))
         const from = fromHead ? 0 : dispenses.length
         const to = from + PAGE_SIZE - 1
         const { data, error } = await supabase
@@ -82,6 +89,7 @@ export default function HistoryPage() {
           .select('*, items(name), profiles(display_name)')
           .order('created_at', { ascending: false })
           .range(from, to)
+        if (requestIds.current[which] !== requestId) return
         if (error) {
           toast.error('Failed to load history', { description: error.message })
         } else if (data) {
@@ -99,12 +107,7 @@ export default function HistoryPage() {
           setDispenses(prev => (fromHead ? rows : [...prev, ...rows]))
           setHasMore(h => ({ ...h, dispense: rows.length === PAGE_SIZE }))
         }
-        if (fromHead) setLoading(false)
-        else setLoadingMore(s => ({ ...s, dispense: false }))
       } else {
-        if (!fromHead && (!hasMore.receipt || loadingMore.receipt)) return
-        if (fromHead) setLoading(true)
-        else setLoadingMore(s => ({ ...s, receipt: true }))
         const from = fromHead ? 0 : receipts.length
         const to = from + PAGE_SIZE - 1
         const { data, error } = await supabase
@@ -112,6 +115,7 @@ export default function HistoryPage() {
           .select('*, items(name), profiles(display_name)')
           .order('created_at', { ascending: false })
           .range(from, to)
+        if (requestIds.current[which] !== requestId) return
         if (error) {
           toast.error('Failed to load history', { description: error.message })
         } else if (data) {
@@ -126,9 +130,10 @@ export default function HistoryPage() {
           setReceipts(prev => (fromHead ? rows : [...prev, ...rows]))
           setHasMore(h => ({ ...h, receipt: rows.length === PAGE_SIZE }))
         }
-        if (fromHead) setLoading(false)
-        else setLoadingMore(s => ({ ...s, receipt: false }))
       }
+
+      if (fromHead) setLoading(s => ({ ...s, [which]: false }))
+      else setLoadingMore(s => ({ ...s, [which]: false }))
     },
     [supabase, dispenses.length, receipts.length, hasMore, loadingMore],
   )
@@ -137,7 +142,7 @@ export default function HistoryPage() {
     if (profileLoading) return
     if (!profile) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoading(false)
+      setLoading({ dispense: false, receipt: false })
       return
     }
     // `load` is intentionally omitted — re-fetching on every render would
@@ -146,6 +151,7 @@ export default function HistoryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, profile?.id, profileLoading])
 
+  const loadingCurrent = loading[tab]
   const rows = tab === 'dispense' ? dispenses : receipts
   const hasMoreCurrent = tab === 'dispense' ? hasMore.dispense : hasMore.receipt
   const loadingMoreCurrent = tab === 'dispense' ? loadingMore.dispense : loadingMore.receipt
@@ -174,7 +180,7 @@ export default function HistoryPage() {
         </TabButton>
       </div>
 
-      {loading ? (
+      {loadingCurrent ? (
         <div className="flex justify-center py-12">
           <Spinner size="md" label="Loading history…" />
         </div>
@@ -193,7 +199,7 @@ export default function HistoryPage() {
         <ReceiptsTable rows={receipts} />
       )}
 
-      {hasMoreCurrent && !loading && rows.length > 0 && (
+      {hasMoreCurrent && !loadingCurrent && rows.length > 0 && (
         <div className="flex justify-center pt-2">
           <SecondaryButton
             onClick={() => load(tab, false)}
