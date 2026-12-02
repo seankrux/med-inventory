@@ -23,8 +23,9 @@ export function Spinner({ size = 'md', className, label }: SpinnerProps) {
           sizeClass[size],
         )}
       />
-      {label && <span className="text-sm text-ink-600">{label}</span>}
-      <span className="sr-only">{label ?? 'Loading'}</span>
+      <span className={label ? 'text-sm text-ink-600' : 'sr-only'}>
+        {label || 'Loading'}
+      </span>
     </div>
   )
 }
