@@ -9,6 +9,15 @@ describe('cn', () => {
 })
 
 describe('getStockStatus', () => {
+  it.each([
+    [0, 0],
+    [0, -1],
+    [-1, 0],
+    [-1, -1],
+  ])('returns critical for stock %i with reorder level %i', (remaining, reorderLevel) => {
+    expect(getStockStatus(remaining, reorderLevel)).toBe('critical')
+  })
+
   it('returns ok when no reorder level is set', () => {
     expect(getStockStatus(50, 0)).toBe('ok')
     expect(getStockStatus(50, -1)).toBe('ok')
