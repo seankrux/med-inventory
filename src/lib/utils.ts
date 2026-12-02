@@ -6,8 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function getStockStatus(remaining: number, reorderLevel: number): 'ok' | 'low' | 'critical' {
-  if (!reorderLevel || reorderLevel <= 0) return 'ok'
   if (remaining <= 0) return 'critical'
+  if (!reorderLevel || reorderLevel <= 0) return 'ok'
   if (remaining <= reorderLevel) return remaining <= reorderLevel * 0.5 ? 'critical' : 'low'
   return 'ok'
 }
