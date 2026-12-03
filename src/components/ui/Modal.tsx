@@ -46,6 +46,7 @@ export function Modal({ open, onClose, title, description, children, footer, cla
       <div
         className={cn(
           'relative z-10 w-full max-w-md rounded-[var(--radius-card)]',
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto',
           'bg-white shadow-xl',
           'animate-in fade-in zoom-in-95 duration-150',
           className,
