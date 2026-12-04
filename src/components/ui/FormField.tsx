@@ -1,4 +1,5 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react'
+import { cloneElement, Fragment, isValidElement, useId } from 'react'
+import type { AriaAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 interface FieldShellProps {
@@ -12,16 +13,24 @@ interface FieldShellProps {
 }
 
 export function FieldShell({ id, label, hint, error, required, className, children }: FieldShellProps) {
+  const descriptionId = useId()
+  const control = (hint || error) && isValidElement<AriaAttributes>(children) && children.type !== Fragment
+    ? cloneElement(children, {
+        'aria-describedby': [children.props['aria-describedby'], descriptionId].filter(Boolean).join(' '),
+        'aria-invalid': error ? true : children.props['aria-invalid'],
+      })
+    : children
+
   return (
     <div className={cn('space-y-1.5', className)}>
       <label htmlFor={id} className="block text-sm font-medium text-ink-700">
         {label}
         {required && <span className="ml-0.5 text-rose-500" aria-hidden>*</span>}
       </label>
-      {children}
-      {hint && !error && <p className="text-xs text-ink-500">{hint}</p>}
+      {control}
+      {hint && !error && <p id={descriptionId} className="text-xs text-ink-500">{hint}</p>}
       {error && (
-        <p role="alert" className="text-xs font-medium text-rose-600">
+        <p id={descriptionId} role="alert" className="text-xs font-medium text-rose-600">
           {error}
         </p>
       )}
