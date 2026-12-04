@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, type KeyboardEvent } from 'react'
 import { PackageOpen, PackagePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
@@ -15,7 +15,8 @@ import {
 import { format } from 'date-fns'
 import { cn } from '@/lib/utils'
 
-type Tab = 'dispense' | 'receipt'
+const HISTORY_TABS = ['dispense', 'receipt'] as const
+type Tab = (typeof HISTORY_TABS)[number]
 
 const PAGE_SIZE = 25
 
@@ -63,6 +64,7 @@ export default function HistoryPage() {
   const supabase = createClient()
   const { profile, loading: profileLoading } = useProfile()
   const [tab, setTab] = useState<Tab>('dispense')
+  const [focusedTab, setFocusedTab] = useState<Tab>('dispense')
   const [dispenses, setDispenses] = useState<DispenseRow[]>([])
   const [receipts, setReceipts] = useState<ReceiptRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -150,30 +152,35 @@ export default function HistoryPage() {
   const hasMoreCurrent = tab === 'dispense' ? hasMore.dispense : hasMore.receipt
   const loadingMoreCurrent = tab === 'dispense' ? loadingMore.dispense : loadingMore.receipt
 
-  return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Transaction history"
-        description="Complete audit trail of every dispense and stock receipt."
-      />
+  function moveTabFocus(event: KeyboardEvent<HTMLDivElement>) {
+    let nextTab: Tab
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        nextTab = focusedTab === 'dispense' ? 'receipt' : 'dispense'
+        break
+      case 'Home':
+        nextTab = 'dispense'
+        break
+      case 'End':
+        nextTab = 'receipt'
+        break
+      default:
+        return
+    }
 
-      <div role="tablist" aria-label="History type" className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-1">
-        <TabButton
-          active={tab === 'dispense'}
-          onClick={() => setTab('dispense')}
-          icon={<PackageOpen className="h-3.5 w-3.5" />}
-        >
-          Dispenses ({dispenses.length})
-        </TabButton>
-        <TabButton
-          active={tab === 'receipt'}
-          onClick={() => setTab('receipt')}
-          icon={<PackagePlus className="h-3.5 w-3.5" />}
-        >
-          Receipts ({receipts.length})
-        </TabButton>
-      </div>
+    event.preventDefault()
+    setFocusedTab(nextTab)
+    event.currentTarget.querySelector<HTMLButtonElement>(`#history-tab-${nextTab}`)?.focus()
+  }
 
+  function selectTab(nextTab: Tab) {
+    setTab(nextTab)
+    setFocusedTab(nextTab)
+  }
+
+  const panelContent = (
+    <>
       {loading ? (
         <div className="flex justify-center py-12">
           <Spinner size="md" label="Loading history…" />
@@ -203,17 +210,73 @@ export default function HistoryPage() {
           </SecondaryButton>
         </div>
       )}
+    </>
+  )
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Transaction history"
+        description="Complete audit trail of every dispense and stock receipt."
+      />
+
+      <div
+        role="tablist"
+        aria-label="History type"
+        className="inline-flex rounded-lg border border-ink-200 bg-ink-50 p-1"
+        onKeyDown={moveTabFocus}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocusedTab(tab)
+        }}
+      >
+        <TabButton
+          tabId="dispense"
+          active={tab === 'dispense'}
+          focused={focusedTab === 'dispense'}
+          onClick={() => selectTab('dispense')}
+          icon={<PackageOpen className="h-3.5 w-3.5" />}
+        >
+          Dispenses ({dispenses.length})
+        </TabButton>
+        <TabButton
+          tabId="receipt"
+          active={tab === 'receipt'}
+          focused={focusedTab === 'receipt'}
+          onClick={() => selectTab('receipt')}
+          icon={<PackagePlus className="h-3.5 w-3.5" />}
+        >
+          Receipts ({receipts.length})
+        </TabButton>
+      </div>
+
+      {HISTORY_TABS.map(option => (
+        <div
+          key={option}
+          id={`history-panel-${option}`}
+          role="tabpanel"
+          aria-labelledby={`history-tab-${option}`}
+          hidden={option !== tab}
+          tabIndex={0}
+          className="space-y-5"
+        >
+          {option === tab ? panelContent : null}
+        </div>
+      ))}
     </div>
   )
 }
 
 function TabButton({
+  tabId,
   active,
+  focused,
   onClick,
   children,
   icon,
 }: {
+  tabId: Tab
   active: boolean
+  focused: boolean
   onClick: () => void
   children: React.ReactNode
   icon?: React.ReactNode
@@ -221,8 +284,11 @@ function TabButton({
   return (
     <button
       type="button"
+      id={`history-tab-${tabId}`}
       role="tab"
       aria-selected={active}
+      aria-controls={`history-panel-${tabId}`}
+      tabIndex={focused ? 0 : -1}
       onClick={onClick}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition',
