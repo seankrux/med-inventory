@@ -22,6 +22,7 @@ export function Receipt({ data, onClose }: ReceiptProps) {
   const ref = useRef<HTMLDivElement>(null)
   const date =
     typeof data.date === 'string' ? new Date(data.date) : data.date
+  const dateLabel = Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString()
 
   function print() {
     window.print()
@@ -38,7 +39,7 @@ export function Receipt({ data, onClose }: ReceiptProps) {
           DISPENSE RECEIPT
         </h3>
         <p className="text-center text-[10px] text-ink-400">
-          Receipt #{data.id} · {date.toLocaleString()}
+          Receipt #{data.id} · {dateLabel}
         </p>
         <hr className="my-3 border-dashed border-ink-300" />
         <dl className="space-y-1.5">
