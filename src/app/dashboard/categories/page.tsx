@@ -150,7 +150,7 @@ export default function CategoriesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map(cat => (
-            <article key={cat.id} className="card card-pad group">
+            <article key={cat.id} className="card card-pad">
               <div className="flex items-start gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-clinic-50 text-clinic-700">
                   <FolderTree className="h-4 w-4" aria-hidden />
@@ -164,7 +164,7 @@ export default function CategoriesPage() {
                   </p>
                 </div>
                 {isAdmin && (
-                  <div className="flex shrink-0 gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                  <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
                       onClick={() => openEdit(cat)}
