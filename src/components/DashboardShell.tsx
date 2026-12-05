@@ -89,6 +89,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           'lg:translate-x-0 lg:static lg:z-auto',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
+        id="dashboard-navigation"
         aria-label="Primary navigation"
       >
         <div className="flex h-16 items-center gap-2.5 border-b border-ink-200 px-5">
@@ -184,6 +185,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             onClick={() => setOpen(true)}
             className="rounded-md p-2 text-ink-600 hover:bg-ink-100"
             aria-label="Open navigation"
+            aria-expanded={open}
+            aria-controls="dashboard-navigation"
           >
             <Menu className="h-5 w-5" />
           </button>
