@@ -1,4 +1,3 @@
-import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import { DashboardShell } from './DashboardShell'
@@ -17,7 +16,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }))
 
 it('links the initially collapsed mobile trigger to the dashboard sidebar', () => {
-  const html = renderToStaticMarkup(createElement(DashboardShell, { children: 'Inventory' }))
+  const html = renderToStaticMarkup(<DashboardShell>Inventory</DashboardShell>)
   const opener = html.match(/<button\b[^>]*aria-label="Open navigation"[^>]*>/)?.[0]
   expect(opener).toContain('aria-expanded="false"')
   expect(opener).toContain('aria-controls="dashboard-navigation"')
