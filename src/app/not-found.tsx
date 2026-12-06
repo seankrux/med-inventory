@@ -3,7 +3,7 @@ import { Pill, ArrowLeft } from 'lucide-react'
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink-50 p-6">
+    <main className="flex min-h-screen items-center justify-center bg-ink-50 p-6">
       <div className="card card-pad mx-auto max-w-md text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ink-100 text-ink-500">
           <Pill className="h-5 w-5" aria-hidden />
@@ -19,6 +19,6 @@ export default function NotFound() {
           <ArrowLeft className="h-4 w-4" /> Back to dashboard
         </Link>
       </div>
-    </div>
+    </main>
   )
 }
