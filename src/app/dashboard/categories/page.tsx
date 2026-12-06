@@ -23,6 +23,7 @@ export default function CategoriesPage() {
   const { isAdmin, loading: profileLoading } = useProfile()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const [name, setName] = useState('')
@@ -31,11 +32,13 @@ export default function CategoriesPage() {
 
   async function load() {
     setLoading(true)
+    setLoadFailed(false)
     const { data, error } = await supabase
       .from('categories')
       .select('*')
       .order('name')
     if (error) {
+      setLoadFailed(true)
       toast.error('Failed to load categories', { description: error.message })
     }
     if (data) setCategories(data as Category[])
@@ -135,6 +138,12 @@ export default function CategoriesPage() {
         <div className="flex justify-center py-12">
           <Spinner size="md" label="Loading categories…" />
         </div>
+      ) : loadFailed ? (
+        <EmptyState
+          title="Could not load categories"
+          description="Try loading the category list again."
+          action={<SecondaryButton onClick={() => void load()}>Retry</SecondaryButton>}
+        />
       ) : categories.length === 0 ? (
         <EmptyState
           title="No categories yet"
